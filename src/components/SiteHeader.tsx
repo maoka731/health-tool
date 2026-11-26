@@ -25,9 +25,9 @@ const NAV: NavItem[] = [
   { label: "午餐大轉盤", icon: navIcon("lunch", 51, 52), href: "/lunch" },
   { label: "每日任務籤", icon: navIcon("stamps", 47, 61), href: "/stamps" },
   {
-    label: "AI 營養師",
+    label: "餐點健康快評",
     icon: <Image src="/images/mascot-face-yummy.png" alt="" width={91} height={94} className="h-7 w-auto" />,
-    href: "/dietitian",
+    href: "/meal-check",
   },
   { label: "我的餐食日記", icon: <NoteIcon /> },
   { label: "列車使用指南", icon: <FlagIcon /> },
