@@ -24,6 +24,11 @@ const NAV: NavItem[] = [
   { label: "營養計算", icon: navIcon("nutrition", 43, 50), href: "/nutrition" },
   { label: "午餐大轉盤", icon: navIcon("lunch", 51, 52), href: "/lunch" },
   { label: "每日任務籤", icon: navIcon("stamps", 47, 61), href: "/stamps" },
+  {
+    label: "AI 營養師",
+    icon: <Image src="/images/mascot-face-yummy.png" alt="" width={91} height={94} className="h-7 w-auto" />,
+    href: "/dietitian",
+  },
   { label: "我的餐食日記", icon: <NoteIcon /> },
   { label: "列車使用指南", icon: <FlagIcon /> },
 ];
@@ -100,7 +105,7 @@ export default function SiteHeader() {
 function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate?: () => void }) {
   const content = (
     <>
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center lg:max-xl:hidden">{item.icon}</span>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center lg:max-[1399px]:hidden">{item.icon}</span>
       <span>{item.label}</span>
     </>
   );

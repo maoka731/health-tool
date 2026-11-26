@@ -16,6 +16,10 @@ export const STORAGE_KEYS = {
   stampBook: "hbe:stamp-book:v2",
   /** 健康集章站：已經看過（收下）的徽章，用來標示「新解鎖」 */
   badgesSeen: "hbe:badges-seen:v1",
+  /** AI 營養師（BYOK）：使用者自己的 OpenAI API key，只存在這台裝置的瀏覽器 */
+  openaiKey: "hbe:openai-key:v1",
+  /** AI 營養師：使用者選的 OpenAI 模型 */
+  dietitianModel: "hbe:dietitian-model:v1",
   /** （預留）餐食紀錄：使用者每天吃了什麼 */
   mealLog: "hbe:meal-log:v1",
   /** （預留）餐食圖鑑：使用者收藏、自建的餐點 */
