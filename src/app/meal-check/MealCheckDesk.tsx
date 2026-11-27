@@ -30,31 +30,40 @@ import {
 } from "@/lib/dietitian";
 import { STORAGE_KEYS, useStoredState } from "@/lib/storage";
 
-/** 詢問範例：點選後把模板文字填進輸入框，「＿＿」是要使用者自己填的地方 */
+/**
+ * 詢問範例：照小主廚的檢查順序設計（各類吃了什麼 → 份量 → 烹調與調味），
+ * 使用者照著填，小主廚就能少問、評得更準。「＿＿」是要自己填的地方。
+ */
 const TEMPLATES: { title: string; meal?: MealType; text: string }[] = [
   {
     title: "便當・自助餐",
-    text: "便當：白飯（半碗／一碗）、主菜＿＿（炸的／滷的／烤的）、配菜＿＿、＿＿",
+    text: "主食：白飯（半碗／一碗／一碗以上）\n主菜：＿＿（炸的／滷的／烤的／蒸的）\n配菜：＿＿、＿＿（青菜約＿＿份）\n醬汁：（有淋滷汁／沒有）",
   },
   {
-    title: "麵食",
-    text: "＿＿麵（小碗／大碗），湯喝了（幾口／半碗／全部），另外加了＿＿",
+    title: "麵食・小吃",
+    text: "麵／飯：＿＿（小碗／大碗）\n配料：＿＿（例如：滷蛋、肉片、青菜）\n口味：（清燉／紅燒／乾拌）\n湯：喝了（幾口／半碗／全部）",
+  },
+  {
+    title: "泡麵・速食",
+    text: "＿＿（泡麵一包／漢堡一個）\n有加：＿＿（蛋／青菜／肉片／沒有加）\n調味：調味包加了（全部／一半）、湯喝了（幾口／半碗／全部）",
   },
   {
     title: "早餐店",
     meal: "早餐",
-    text: "早餐店：＿＿（蛋餅／吐司／漢堡），飲料＿＿（無糖／半糖／全糖）",
+    text: "主食：＿＿（蛋餅／吐司／漢堡）＿＿份\n配料：＿＿（蛋、火腿、生菜）\n醬料：（有加醬／少醬／沒加）\n飲料：＿＿（無糖／半糖／全糖）",
   },
-  { title: "便利商店", text: "便利商店買了＿＿、＿＿，飲料＿＿" },
   {
-    title: "手搖飲・點心",
-    meal: "點心・宵夜",
-    text: "＿＿（中杯／大杯），甜度＿＿，加料＿＿",
+    title: "便利商店",
+    text: "主食：＿＿（飯糰／便當／麵）\n蛋白質：＿＿（茶葉蛋／雞胸肉／豆漿／沒有）\n蔬菜：＿＿（沙拉／燙青菜／沒有）\n醬料、飲料：＿＿",
+  },
+  {
+    title: "火鍋",
+    text: "湯底：＿＿（清湯／麻辣／番茄）\n料：＿＿（肉片／海鮮／豆腐）、青菜＿＿份\n主食：＿＿（白飯／冬粉／沒有）\n沾醬：（多／少／沒沾）、湯喝了（幾口／半碗／全部）",
   },
   {
     title: "一整天",
     meal: "一整天",
-    text: "早餐：＿＿\n午餐：＿＿\n晚餐：＿＿\n點心：＿＿",
+    text: "早餐：＿＿\n午餐：＿＿\n晚餐：＿＿\n點心：＿＿\n（每餐盡量寫份量和煮法）",
   },
 ];
 
@@ -78,7 +87,7 @@ type NewMsg = Msg extends infer M
   : never;
 
 const GREETING =
-  "嗨！我是健康列車的小主廚🍱 跟我說說你吃了什麼吧～ 輸入框下面可以切換餐別、加照片，不知道怎麼寫就點「💡 詢問範例」。";
+  "嗨！我是健康列車的小主廚🍱 跟我說說你吃了什麼吧～ 有寫到「吃了哪些、份量多少、怎麼煮的」會評得更準喔！輸入框下面可以切換餐別、加照片，不知道怎麼寫就點「💡 詢問範例」。";
 const UNSURE = "不確定";
 
 /** 在瀏覽器把照片縮到長邊 1024px、轉成 JPEG data URL（省 tokens、也避免上傳太大） */
@@ -263,7 +272,7 @@ export default function MealCheckDesk() {
     const note = skip ? "" : draft.trim();
     const qa = pendingQuestions.questions.map((q, i) => ({
       question: q.question,
-      answer: skip ? UNSURE : answers[i]?.join("、") || UNSURE,
+      answer: skip ? UNSURE : (answers[i] ?? []).join("、") || UNSURE,
     }));
     const pickedText = qa
       .filter((a) => a.answer !== UNSURE)
@@ -352,12 +361,14 @@ export default function MealCheckDesk() {
                       setAnswers((a) => {
                         const cur = a[i] ?? [];
                         const has = cur.includes(v);
-                        // 「不確定」和其他選項互斥；單選題點別的就換掉
+                        // 「不確定」「沒有其他」和其他選項互斥；單選題點別的就換掉
+                        const solo = (x: string) =>
+                          x === UNSURE || /^沒有/.test(x);
                         const next = has
                           ? cur.filter((x) => x !== v)
-                          : v === UNSURE || !multi
+                          : solo(v) || !multi
                             ? [v]
-                            : [...cur.filter((x) => x !== UNSURE), v];
+                            : [...cur.filter((x) => !solo(x)), v];
                         return { ...a, [i]: next };
                       })
                     }
@@ -642,7 +653,7 @@ function PopoverItem({
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-ink">{title}</span>
           {sub && (
-            <span className="block text-xs leading-snug text-ink-soft">
+            <span className="line-clamp-2 text-xs leading-snug text-ink-soft">
               {sub}
             </span>
           )}
@@ -847,6 +858,22 @@ function UserBubble({
 }
 
 /**
+ * 每個選項的「值」：通常就是 label；同一題裡 label 重複時（例如兩個「少放調味」）
+ * 改用「label（hint）」區分，避免點一個卻同時選中兩個，送出時也看得出是哪一個。
+ */
+function optionValues(options: { label: string; hint: string }[]) {
+  const count = new Map<string, number>();
+  for (const o of options) count.set(o.label, (count.get(o.label) ?? 0) + 1);
+  return options.map((o) => ({
+    o,
+    value:
+      (count.get(o.label) ?? 0) > 1 && o.hint
+        ? `${o.label}（${o.hint}）`
+        : o.label,
+  }));
+}
+
+/**
  * 小主廚的追問：選項只是「快速回答」，可以不點、也可以複選（multi 題）；
  * 真正的回答用下方輸入框打字，兩者會一起送出。
  */
@@ -918,32 +945,40 @@ function QuestionCard({
             )}
           </legend>
           <div className="flex flex-wrap gap-1.5">
-            {[...q.options, { label: UNSURE, hint: "" }].map((o) => {
-              const on = answers[i]?.includes(o.label) ?? false;
-              return (
-                <button
-                  key={o.label}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => onToggle(i, o.label, q.multi)}
-                  className={`flex flex-col items-start rounded-2xl border-2 px-3 py-1.5 text-left transition disabled:cursor-default ${o.hint ? "min-w-28" : ""} ${
-                    on
-                      ? "border-ink bg-sea text-white shadow-[0_2px_0_#3e3a35]"
-                      : "border-ink/25 bg-[#fffaf0] text-ink enabled:hover:border-ink/60"
-                  } ${!active && !on ? "opacity-50" : ""}`}
-                >
-                  <span className="text-sm font-bold">{o.label}</span>
-                  {o.hint && (
-                    <span
-                      className={`text-xs leading-snug ${on ? "text-white/85" : "text-ink-soft"}`}
-                    >
-                      {o.hint}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+            {optionValues([...q.options, { label: UNSURE, hint: "" }]).map(
+              ({ o, value }, k) => {
+                const on = answers[i]?.includes(value) ?? false;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => onToggle(i, value, q.multi)}
+                    className={`flex flex-col items-start rounded-2xl border-2 px-3 py-1.5 text-left transition disabled:cursor-default ${o.hint ? "min-w-28" : ""} ${
+                      on
+                        ? "border-ink bg-sea text-white shadow-[0_2px_0_#3e3a35]"
+                        : "border-ink/25 bg-[#fffaf0] text-ink enabled:hover:border-ink/60"
+                    } ${!active && !on ? "opacity-50" : ""}`}
+                  >
+                    <span className="text-sm font-bold">{o.label}</span>
+                    {o.hint && (
+                      <span
+                        className={`text-xs leading-snug ${on ? "text-white/85" : "text-ink-soft"}`}
+                      >
+                        {o.hint}
+                      </span>
+                    )}
+                  </button>
+                );
+              },
+            )}
           </div>
+          {/* 問「有沒有吃這些類別」時，提醒在下面補充份量 */}
+          {q.kind === "combo" && (
+            <p className="mt-1.5 text-xs text-sea">
+              👉 有的話，記得在下面補充一下吃了多少喔！
+            </p>
+          )}
         </fieldset>
       ))}
       {active && (
@@ -959,10 +994,7 @@ function QuestionCard({
             className="mb-1.5 block text-sm font-bold text-ink"
             htmlFor="qa-note"
           >
-            💬 也可以直接打字回答或補充
-            <span className="ml-1 text-xs font-normal text-ink-soft">
-              （選項可以不點）
-            </span>
+            💬 份量、餐點內容跟調味方式寫得越完整，小主廚的分析越精確呦！
           </label>
           <div className="flex items-end gap-2 rounded-2xl border-2 border-ink/25 bg-white/80 py-1.5 pr-1.5 pl-3 transition focus-within:border-ink/60">
             <textarea
@@ -981,7 +1013,7 @@ function QuestionCard({
                 }
               }}
               rows={1}
-              placeholder="例如：火鍋沒有加肉片，主食是冬粉"
+              placeholder="例如：有加一顆蛋、青菜約半碗，湯只喝幾口"
               className="field-sizing-content max-h-32 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-base leading-relaxed text-ink outline-none placeholder:text-ink/35"
             />
             <button
@@ -995,7 +1027,7 @@ function QuestionCard({
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-ink-soft">
-              點選項、打字，或兩個一起都可以，再按 ↑ 送出。
+              選項可以不點，直接打字回答也可以～
             </p>
             <button
               type="button"
@@ -1204,10 +1236,18 @@ const LEVEL_STYLE: Record<GroupLevel, string> = {
   加分: "bg-mustard/40 text-[#8a5a00]",
 };
 
-/** 標籤文字：乳品沒吃不評價，顯示「選擇性」；其他類別的「不需要」顯示「本餐不需」 */
+/** 標籤樣式：加分項沒吃時用溫和的黃色虛線（鼓勵，不是缺點） */
+function levelStyle(group: string, level: GroupLevel) {
+  if (level === "不需要" && (group === "乳品類" || group === "水果類"))
+    return "border border-dashed border-mustard text-[#9a6a10]";
+  return LEVEL_STYLE[level];
+}
+
+/** 標籤文字：加分項（乳品、水果）沒吃不評價，顯示「有會更棒！」；其他類別的「不需要」顯示「本餐不需」 */
 function levelLabel(group: string, level: GroupLevel) {
   if (level === "加分") return "✨ 加分";
-  if (level === "不需要") return group === "乳品類" ? "選擇性" : "本餐不需";
+  if (level === "不需要")
+    return group === "乳品類" || group === "水果類" ? "有會更棒！" : "本餐不需";
   return level;
 }
 
@@ -1296,7 +1336,7 @@ function Feedback({
                 className="flex items-start gap-2 rounded-xl border-2 border-dashed border-ink/15 bg-[#fffaf0] px-3 py-2"
               >
                 <span
-                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${LEVEL_STYLE[g.level]}`}
+                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${levelStyle(g.group, g.level)}`}
                 >
                   {levelLabel(g.group, g.level)}
                 </span>
