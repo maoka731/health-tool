@@ -12,6 +12,8 @@ interface NavItem {
   icon: ReactNode;
   /** 沒有 href 代表頁面尚未上線：反灰，點了會提示「即將上線！」 */
   href?: string;
+  /** 新功能：標上「NEW」 */
+  isNew?: boolean;
 }
 
 /** 照 UI 設定圖 v2：插畫小圖示 */
@@ -28,6 +30,7 @@ const NAV: NavItem[] = [
     label: "餐點健康快評",
     icon: <Image src="/images/mascot-face-yummy.png" alt="" width={91} height={94} className="h-7 w-auto" />,
     href: "/meal-check",
+    isNew: true,
   },
   { label: "我的餐食日記", icon: <NoteIcon /> },
   { label: "列車使用指南", icon: <FlagIcon /> },
@@ -107,6 +110,11 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
     <>
       <span className="flex h-7 w-7 shrink-0 items-center justify-center lg:max-[1399px]:hidden">{item.icon}</span>
       <span>{item.label}</span>
+      {item.isNew && (
+        <span className="rounded-full bg-mustard px-1.5 py-0.5 text-[10px] leading-none font-black tracking-wider text-ink">
+          NEW
+        </span>
+      )}
     </>
   );
   const cls =
